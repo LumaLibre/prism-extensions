@@ -5,7 +5,7 @@ public final class Settings {
     private Settings() {}
 
     public static final boolean TELEPORT_LOGGING = true;
-    public static final boolean GIVE_DETECTION = true;
+    public static final boolean GIVE_DETECTION = false;
     public static final boolean ITEM_LIFECYCLE = true;
 
     public static final class Give {
