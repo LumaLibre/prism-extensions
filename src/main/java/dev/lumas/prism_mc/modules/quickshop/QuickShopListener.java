@@ -32,7 +32,6 @@ import org.prism_mc.prism.paper.api.activities.PaperActivity;
 final class QuickShopListener implements Listener {
 
     private static final String UNKNOWN_CAUSE = "quickshop";
-    private static final int MAX_QUANTITY = Short.MAX_VALUE;
 
     private final PrismService prism;
     private final ActionType createAction;
@@ -92,7 +91,7 @@ final class QuickShopListener implements Listener {
         String direction = shop.isBuying() ? "to " : "from ";
 
         ItemStack item = shop.getItem();
-        int quantity = Math.max(1, Math.min(event.getAmount(), MAX_QUANTITY));
+        int quantity = event.getAmount();
 
         String descriptor = itemName(item) + " for " + money(event.getBalanceWithoutTax());
         if (event.getTax() != 0D) {
@@ -100,7 +99,7 @@ final class QuickShopListener implements Listener {
         }
         descriptor += " " + direction + ownerName(shop.getOwner());
 
-        Action action = prism.actionFactory().createItemAction(type, item.asQuantity(quantity), quantity, descriptor);
+        Action action = prism.itemAction(type, item, quantity, descriptor);
         record(action, shop.getLocation(), cause(event.getPurchaser()));
     }
 

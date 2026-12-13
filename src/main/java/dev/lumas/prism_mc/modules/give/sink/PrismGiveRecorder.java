@@ -14,7 +14,6 @@ public final class PrismGiveRecorder implements GiveHandler {
     private static final String PAST_TENSE = "received";
     private static final ActionResultType RESULT_TYPE = ActionResultType.CREATES;
     private static final boolean REVERSIBLE = false;
-    private static final int MAX_QUANTITY = Short.MAX_VALUE;
 
     private final PrismService prism;
     private final ActionType actionType;
@@ -26,8 +25,7 @@ public final class PrismGiveRecorder implements GiveHandler {
 
     @Override
     public void onProgrammaticGive(GiveDetection detection) {
-        int quantity = Math.min(detection.amount(), MAX_QUANTITY);
-        Action action = prism.actionFactory().createItemAction(actionType, detection.item().toStack(quantity));
+        Action action = prism.itemAction(actionType, detection.item().prototype(), detection.amount(), null);
 
         prism.record(PaperActivity.builder()
             .action(action)
