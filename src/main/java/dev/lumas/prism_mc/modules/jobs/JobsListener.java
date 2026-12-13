@@ -55,7 +55,7 @@ final class JobsListener implements Listener {
 
         earnings.add(
             player.getUniqueId(),
-            JobSource.of(event.getJob(), event.getActionInfo()),
+            JobSource.of(player.getUniqueId(), event.getJob(), event.getActionInfo()),
             event.getAmount(),
             event.getPoints(),
             event.getExp()

@@ -1,16 +1,21 @@
 package dev.lumas.prism_mc.modules.jobs;
 
+import com.gamingmesh.jobs.Jobs;
 import com.gamingmesh.jobs.container.ActionInfo;
 import com.gamingmesh.jobs.container.Job;
+import com.gamingmesh.jobs.container.JobProgression;
+import com.gamingmesh.jobs.container.JobsPlayer;
 import java.util.Locale;
+import java.util.UUID;
 
-// The job and jobs action a payment came from
-record JobSource(String job, String action, String target) {
+// The job, the player's level in it, and jobs action a payment came from
+record JobSource(String job, Integer level, String action, String target) {
 
-    static JobSource of(Job job, ActionInfo info) {
+    static JobSource of(UUID player, Job job, ActionInfo info) {
         String jobName = job != null && job.getName() != null ? job.getName() : "unknown job";
+        Integer level = levelOf(player, job);
         if (info == null || info.getType() == null) {
-            return new JobSource(jobName, null, null);
+            return new JobSource(jobName, level, null, null);
         }
 
         String target = info.getNameWithSub();
@@ -22,18 +27,23 @@ record JobSource(String job, String action, String target) {
 
         return new JobSource(
             jobName,
+            level,
             info.getType().name().toLowerCase(Locale.ROOT),
             target == null || target.isBlank() ? null : target.toLowerCase(Locale.ROOT)
         );
     }
 
-    // e.g. "Blacksmith (smelt gold_ingot x3)"
+    // e.g. "Blacksmith lvl 12 (smelt gold_ingot x3)"
     String describe(int count) {
+        StringBuilder builder = new StringBuilder(job);
+        if (level != null) {
+            builder.append(" lvl ").append(level);
+        }
         if (action == null) {
-            return job;
+            return builder.toString();
         }
 
-        StringBuilder builder = new StringBuilder(job).append(" (").append(action);
+        builder.append(" (").append(action);
         if (target != null) {
             builder.append(' ').append(target);
         }
@@ -41,5 +51,17 @@ record JobSource(String job, String action, String target) {
             builder.append(" x").append(count);
         }
         return builder.append(')').toString();
+    }
+
+    private static Integer levelOf(UUID player, Job job) {
+        if (job == null) {
+            return null;
+        }
+        JobsPlayer jobsPlayer = Jobs.getPlayerManager().getJobsPlayer(player);
+        if (jobsPlayer == null) {
+            return null;
+        }
+        JobProgression progression = jobsPlayer.getJobProgression(job);
+        return progression == null ? null : progression.getLevel();
     }
 }
