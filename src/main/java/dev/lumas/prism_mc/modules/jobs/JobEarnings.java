@@ -11,33 +11,34 @@ final class JobEarnings {
 
     private static final double EPSILON = 1.0E-9;
 
-    private final Map<UUID, Map<String, EnumMap<CurrencyType, Double>>> pending = new ConcurrentHashMap<>();
+    private final Map<UUID, Map<JobSource, Earnings>> pending = new ConcurrentHashMap<>();
 
-    void add(UUID player, String job, double money, double points, double exp) {
+    void add(UUID player, JobSource source, double money, double points, double exp) {
         if (money == 0D && points == 0D && exp == 0D) {
             return;
         }
 
-        pending.compute(player, (uuid, jobs) -> {
-            if (jobs == null) {
-                jobs = new LinkedHashMap<>();
+        pending.compute(player, (uuid, sources) -> {
+            if (sources == null) {
+                sources = new LinkedHashMap<>();
             }
-            EnumMap<CurrencyType, Double> amounts = jobs.computeIfAbsent(job, name -> new EnumMap<>(CurrencyType.class));
-            amounts.merge(CurrencyType.MONEY, money, Double::sum);
-            amounts.merge(CurrencyType.POINTS, points, Double::sum);
-            amounts.merge(CurrencyType.EXP, exp, Double::sum);
-            return jobs;
+            Earnings earnings = sources.computeIfAbsent(source, key -> new Earnings());
+            earnings.count++;
+            earnings.amounts.merge(CurrencyType.MONEY, money, Double::sum);
+            earnings.amounts.merge(CurrencyType.POINTS, points, Double::sum);
+            earnings.amounts.merge(CurrencyType.EXP, exp, Double::sum);
+            return sources;
         });
     }
 
     /**
-     * Splits what was actually paid between the jobs that earned it since the last payout, in
-     * proportion to what each job earned before boosts and taxes. A currency no tracked job earned is
-     * returned under a {@code null} job.
+     * Splits what was actually paid between the job actions that earned it since the last payout, in
+     * proportion to what each earned before boosts and taxes. A currency nothing tracked earned is
+     * returned under a {@code null} source.
      */
-    Map<String, EnumMap<CurrencyType, Double>> drain(UUID player, Map<CurrencyType, Double> paid) {
-        Map<String, EnumMap<CurrencyType, Double>> earned = pending.remove(player);
-        Map<String, EnumMap<CurrencyType, Double>> split = new LinkedHashMap<>();
+    Map<JobSource, Share> drain(UUID player, Map<CurrencyType, Double> paid) {
+        Map<JobSource, Earnings> earned = pending.remove(player);
+        Map<JobSource, Share> split = new LinkedHashMap<>();
 
         for (Map.Entry<CurrencyType, Double> entry : paid.entrySet()) {
             CurrencyType currency = entry.getKey();
@@ -48,23 +49,23 @@ final class JobEarnings {
 
             double weight = 0D;
             if (earned != null) {
-                for (EnumMap<CurrencyType, Double> amounts : earned.values()) {
-                    weight += amounts.getOrDefault(currency, 0D);
+                for (Earnings earnings : earned.values()) {
+                    weight += earnings.amounts.getOrDefault(currency, 0D);
                 }
             }
 
             if (Math.abs(weight) < EPSILON) {
-                split.computeIfAbsent(null, job -> new EnumMap<>(CurrencyType.class)).put(currency, total);
+                split.computeIfAbsent(null, key -> new Share(0)).amounts().put(currency, total);
                 continue;
             }
 
-            for (Map.Entry<String, EnumMap<CurrencyType, Double>> job : earned.entrySet()) {
-                double amount = job.getValue().getOrDefault(currency, 0D);
+            for (Map.Entry<JobSource, Earnings> source : earned.entrySet()) {
+                double amount = source.getValue().amounts.getOrDefault(currency, 0D);
                 if (amount == 0D) {
                     continue;
                 }
-                split.computeIfAbsent(job.getKey(), name -> new EnumMap<>(CurrencyType.class))
-                    .put(currency, total * amount / weight);
+                split.computeIfAbsent(source.getKey(), key -> new Share(source.getValue().count))
+                    .amounts().put(currency, total * amount / weight);
             }
         }
 
@@ -73,5 +74,17 @@ final class JobEarnings {
 
     void clear() {
         pending.clear();
+    }
+
+    // What a job action contributed to one payout (and how many times it happened)
+    record Share(int count, EnumMap<CurrencyType, Double> amounts) {
+        private Share(int count) {
+            this(count, new EnumMap<>(CurrencyType.class));
+        }
+    }
+
+    private static final class Earnings {
+        private final EnumMap<CurrencyType, Double> amounts = new EnumMap<>(CurrencyType.class);
+        private int count;
     }
 }

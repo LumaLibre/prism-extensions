@@ -10,7 +10,6 @@ import com.gamingmesh.jobs.container.Job;
 import com.gamingmesh.jobs.container.JobsPlayer;
 import com.gamingmesh.jobs.container.Title;
 import dev.lumas.prism_mc.prism.PrismService;
-import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.StringJoiner;
@@ -54,7 +53,13 @@ final class JobsListener implements Listener {
             return;
         }
 
-        earnings.add(player.getUniqueId(), jobName(event.getJob()), event.getAmount(), event.getPoints(), event.getExp());
+        earnings.add(
+            player.getUniqueId(),
+            JobSource.of(event.getJob(), event.getActionInfo()),
+            event.getAmount(),
+            event.getPoints(),
+            event.getExp()
+        );
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -64,19 +69,20 @@ final class JobsListener implements Listener {
             return;
         }
 
-        Map<String, EnumMap<CurrencyType, Double>> byJob = earnings.drain(offline.getUniqueId(), event.getPayment());
+        Map<JobSource, JobEarnings.Share> bySource = earnings.drain(offline.getUniqueId(), event.getPayment());
         if (!(offline instanceof Player player) || !player.isOnline()) {
             return;
         }
 
-        for (Map.Entry<String, EnumMap<CurrencyType, Double>> entry : byJob.entrySet()) {
-            String amounts = describePayment(entry.getValue());
+        for (Map.Entry<JobSource, JobEarnings.Share> entry : bySource.entrySet()) {
+            JobEarnings.Share share = entry.getValue();
+            String amounts = describePayment(share.amounts());
             if (amounts == null) {
                 continue;
             }
 
-            String job = entry.getKey() == null ? "unattributed" : entry.getKey();
-            record(paymentAction, player, job + ": " + amounts, null);
+            String source = entry.getKey() == null ? "unattributed" : entry.getKey().describe(share.count());
+            record(paymentAction, player, source + ": " + amounts, null);
         }
     }
 
