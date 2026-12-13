@@ -4,3 +4,4 @@ api-version: 1.13
 version: 1.0-SNAPSHOT
 folia-supported: true
 depend: [prism]
+softdepend: [Essentials, Nexo]

@@ -7,6 +7,7 @@ public final class Settings {
     public static final boolean TELEPORT_LOGGING = true;
     public static final boolean GIVE_DETECTION = false;
     public static final boolean ITEM_LIFECYCLE = true;
+    public static final boolean TRASH_LOGGING = true;
 
     public static final class Give {
 
@@ -31,5 +32,13 @@ public final class Settings {
 
         // prism already logs both actions for airtagged items, so without this they get two rows
         public static final boolean SKIP_AIRTAGGED = true;
+    }
+
+    public static final class Trash {
+
+        private Trash() {}
+
+        public static final boolean ESSENTIALS = true;
+        public static final boolean NEXO = true;
     }
 }
