@@ -8,6 +8,8 @@ public final class Settings {
     public static final boolean GIVE_DETECTION = false;
     public static final boolean ITEM_LIFECYCLE = true;
     public static final boolean TRASH_LOGGING = true;
+    public static final boolean JOBS_LOGGING = true;
+    public static final boolean QUICKSHOP_LOGGING = true;
 
     public static final class Give {
 

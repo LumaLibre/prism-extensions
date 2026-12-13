@@ -43,6 +43,12 @@ public final class PrismService {
             .orElseGet(() -> api.actionTypeRegistry().registerItemAction(key, resultType, reversible, pastTense));
     }
 
+    public ActionType genericAction(String key, String pastTense) {
+        return api.actionTypeRegistry()
+            .actionType(key)
+            .orElseGet(() -> api.actionTypeRegistry().registerGenericAction(key, pastTense));
+    }
+
     public void record(Activity activity) {
         api.recordingService().addToQueue(activity);
     }
